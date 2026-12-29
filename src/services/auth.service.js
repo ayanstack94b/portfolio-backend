@@ -10,7 +10,9 @@ const loginAdmin = async (email, password) => {
     !email.trim() ||
     !password
   ) {
-    throw new Error("Invalid email or password");
+    const error = new Error("Invalid email or password");
+    error.status = 401;
+    throw error;
   }
 
   if (!process.env.JWT_SECRET) {
@@ -22,13 +24,17 @@ const loginAdmin = async (email, password) => {
   }).select("+password");
 
   if (!admin) {
-    throw new Error("Invalid email or password");
+    const error = new Error("Invalid email or password");
+    error.status = 401;
+    throw error;
   }
 
   const isPasswordValid = await bcrypt.compare(password, admin.password);
 
   if (!isPasswordValid) {
-    throw new Error("Invalid email or password");
+    const error = new Error("Invalid email or password");
+    error.status = 401;
+    throw error;
   }
 
   const token = jwt.sign(
