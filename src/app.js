@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 
 import apiRoutes from "./routes/v1/index.js";
 
@@ -31,6 +32,9 @@ app.use(
 // Request body parsing
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+
+// Cookie parsing
+app.use(cookieParser());
 
 // API routes
 app.use("/api/v1", apiRoutes);
