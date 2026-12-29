@@ -1,0 +1,39 @@
+import jwt from "jsonwebtoken";
+
+import Admin from "../models/Admin.js";
+
+const protect = async (req, res, next) => {
+  try {
+    const cookieName = process.env.COOKIE_NAME || "portfolio_admin_token";
+    const token = req.cookies?.[cookieName];
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const admin = await Admin.findById(decoded.id).select("_id name email");
+
+    if (!admin) {
+      return res.status(401).json({
+        success: false,
+        message: "Admin account not found",
+      });
+    }
+
+    req.admin = admin;
+
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired authentication token",
+    });
+  }
+};
+
+export default protect;

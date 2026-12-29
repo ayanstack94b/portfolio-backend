@@ -4,6 +4,19 @@ import jwt from "jsonwebtoken";
 import Admin from "../models/Admin.js";
 
 const loginAdmin = async (email, password) => {
+  if (
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    !email.trim() ||
+    !password
+  ) {
+    throw new Error("Invalid email or password");
+  }
+
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured");
+  }
+
   const admin = await Admin.findOne({
     email: email.toLowerCase().trim(),
   }).select("+password");
@@ -20,7 +33,7 @@ const loginAdmin = async (email, password) => {
 
   const token = jwt.sign(
     {
-      id: admin._id,
+      id: admin._id.toString(),
     },
     process.env.JWT_SECRET,
     {

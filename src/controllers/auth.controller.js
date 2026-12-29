@@ -40,4 +40,18 @@ const logout = (req, res) => {
   });
 };
 
-export { login, logout };
+const getMe = (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Authenticated admin retrieved successfully",
+    data: {
+      admin: {
+        id: req.admin._id,
+        name: req.admin.name,
+        email: req.admin.email,
+      },
+    },
+  });
+};
+
+export { login, logout, getMe };
