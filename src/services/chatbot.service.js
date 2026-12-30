@@ -96,7 +96,20 @@ export const updateChatbotNode = async (id, nodeData) => {
   if (!currentNode) {
     throw createError("Chatbot node not found", 404);
   }
+  // Prevent changing a node key when other nodes reference it
+  if (nodeData.key !== undefined && nodeData.key !== currentNode.key) {
+    const isReferenced = await ChatbotNode.exists({
+      "options.nextNode": currentNode.key,
+      _id: { $ne: currentNode._id },
+    });
 
+    if (isReferenced) {
+      throw createError(
+        "Cannot change this node key because other chatbot nodes reference it",
+        409,
+      );
+    }
+  }
   const updatedOptions =
     nodeData.options !== undefined ? nodeData.options : currentNode.options;
 
@@ -132,7 +145,7 @@ export const updateChatbotNode = async (id, nodeData) => {
 
     throw error;
   }
-};
+};;
 
 
 // Admin: Delete a chatbot node

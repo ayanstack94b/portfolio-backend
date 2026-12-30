@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+
 import {
   getPublicChatbot,
   getAllChatbotNodes,
@@ -6,6 +8,15 @@ import {
   updateChatbotNode,
   deleteChatbotNode,
 } from "../services/chatbot.service.js";
+
+// Helper: Validate MongoDB node ID
+const validateNodeId = (id) => {
+  if (!mongoose.isValidObjectId(id)) {
+    const error = new Error("Invalid chatbot node ID");
+    error.status = 400;
+    throw error;
+  }
+};
 
 // Public: Get chatbot data
 export const getChatbot = async (req, res, next) => {
@@ -40,6 +51,8 @@ export const getAllNodes = async (req, res, next) => {
 // Admin: Get a single chatbot node
 export const getNodeById = async (req, res, next) => {
   try {
+    validateNodeId(req.params.id);
+
     const node = await getChatbotNodeById(req.params.id);
 
     res.status(200).json({
@@ -70,6 +83,8 @@ export const createNode = async (req, res, next) => {
 // Admin: Update a chatbot node
 export const updateNode = async (req, res, next) => {
   try {
+    validateNodeId(req.params.id);
+
     const node = await updateChatbotNode(req.params.id, req.body);
 
     res.status(200).json({
@@ -85,6 +100,8 @@ export const updateNode = async (req, res, next) => {
 // Admin: Delete a chatbot node
 export const deleteNode = async (req, res, next) => {
   try {
+    validateNodeId(req.params.id);
+
     await deleteChatbotNode(req.params.id);
 
     res.status(200).json({
