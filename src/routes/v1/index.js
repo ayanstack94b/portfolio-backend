@@ -1,5 +1,5 @@
 import { Router } from "express";
-
+import chatbotRoutes from "./chatbot.routes.js";
 import authRoutes from "./auth.routes.js";
 
 const router = Router();
@@ -16,5 +16,7 @@ router.get("/health", (req, res) => {
 });
 
 router.use("/auth", authRoutes);
+router.use("/chatbot", chatbotRoutes);
+
 
 export default router;
