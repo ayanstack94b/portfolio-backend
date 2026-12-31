@@ -61,25 +61,56 @@ const chatbotNodeSchema = new mongoose.Schema(
     messages: {
       type: [String],
       required: [true, "At least one message is required"],
+      validate: [
+        {
+          validator: (messages) =>
+            messages.length >= 1 && messages.length <= 10,
+          message: "Messages must contain between 1 and 10 items",
+        },
+        {
+          validator: (messages) =>
+            messages.every(
+              (message) =>
+                typeof message === "string" && message.trim().length > 0,
+            ),
+          message: "Messages cannot be empty",
+        },
+      ],
+    },
+
+    // Keywords used for rule-based visitor message matching
+    keywords: {
+      type: [
+        {
+          type: String,
+          trim: true,
+          lowercase: true,
+          maxlength: 100,
+        },
+      ],
+      default: [],
       validate: {
-        validator: (messages) =>
-          messages.length > 0 &&
-          messages.every(
-            (message) =>
-              typeof message === "string" && message.trim().length > 0,
-          ),
-        message: "Messages cannot be empty",
+        validator: (keywords) => keywords.length <= 30,
+        message: "Cannot have more than 30 keywords",
       },
     },
 
     options: {
       type: [optionSchema],
       default: [],
+      validate: {
+        validator: (options) => options.length <= 10,
+        message: "Cannot have more than 10 options",
+      },
     },
 
     links: {
       type: [linkSchema],
       default: [],
+      validate: {
+        validator: (links) => links.length <= 10,
+        message: "Cannot have more than 10 links",
+      },
     },
 
     status: {
@@ -91,6 +122,7 @@ const chatbotNodeSchema = new mongoose.Schema(
     displayOrder: {
       type: Number,
       default: 0,
+      min: 0,
     },
   },
   {

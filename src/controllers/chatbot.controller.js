@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import {
   getPublicChatbot,
+  matchChatbotMessage,
   getAllChatbotNodes,
   getChatbotNodeById,
   createChatbotNode,
@@ -27,6 +28,25 @@ export const getChatbot = async (req, res, next) => {
       success: true,
       message: "Chatbot data fetched successfully",
       data: chatbot,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Public: Match visitor message
+export const sendChatbotMessage = async (req, res, next) => {
+  try {
+    const { message } = req.body;
+
+    const result = await matchChatbotMessage(message.trim());
+
+    res.status(200).json({
+      success: true,
+      message: result.matched
+        ? "Chatbot response found"
+        : "No matching chatbot response found",
+      data: result,
     });
   } catch (error) {
     next(error);
@@ -107,6 +127,37 @@ export const deleteNode = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Chatbot node deleted successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Public: Process visitor chatbot message
+export const postChatbotMessage = async (req, res, next) => {
+  try {
+    const result = await matchChatbotMessage(req.body.message);
+
+    if (!result.matched) {
+      return res.status(200).json({
+        success: true,
+        message: "No matching chatbot response found",
+        data: {
+          matched: false,
+          response:
+            "I could not find a matching answer. Try asking in a different way.",
+          node: null,
+        },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Chatbot response fetched successfully",
+      data: {
+        matched: true,
+        node: result.node,
+      },
     });
   } catch (error) {
     next(error);
