@@ -15,6 +15,13 @@ const fallbackCtaSchema = new mongoose.Schema(
       default: "",
       maxlength: 2048,
     },
+
+    nextNode: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: "",
+    },
   },
   { _id: false },
 );
@@ -25,8 +32,9 @@ const fallbackSchema = new mongoose.Schema(
       type: [String],
       required: true,
       default: [
-        "I could not find an exact answer to that.",
-        "You can contact me directly to discuss your requirements.",
+        "Let us bring Ayon into the conversation.",
+        "You can share your question or project requirements through the enquiry form. Ayon will personally review your message and get back to you.",
+        "Meanwhile, you can also explore project pricing or available add-on services.",
       ],
       validate: {
         validator: (messages) =>
@@ -41,12 +49,29 @@ const fallbackSchema = new mongoose.Schema(
       },
     },
 
-    cta: {
-      type: fallbackCtaSchema,
-      default: () => ({
-        label: "Contact me",
-        url: "",
-      }),
+    ctas: {
+      type: [fallbackCtaSchema],
+      default: [
+        {
+          label: "Talk to Ayon",
+          url: "",
+          nextNode: "",
+        },
+        {
+          label: "Explore project pricing",
+          url: "",
+          nextNode: "pricing",
+        },
+        {
+          label: "Explore add-on services",
+          url: "",
+          nextNode: "add-on-services",
+        },
+      ],
+      validate: {
+        validator: (ctas) => ctas.length >= 1 && ctas.length <= 10,
+        message: "Fallback CTAs must contain between 1 and 10 items",
+      },
     },
   },
   { _id: false },

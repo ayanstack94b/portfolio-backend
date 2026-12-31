@@ -3,7 +3,7 @@ import {
   updateChatbotConfig,
 } from "../services/chatbotConfig.service.js";
 
-// Public: Get chatbot configuration
+// Public: Get chatbot configuration.
 export const getPublicChatbotConfig = async (req, res, next) => {
   try {
     const config = await getChatbotConfig();
@@ -24,7 +24,7 @@ export const getPublicChatbotConfig = async (req, res, next) => {
   }
 };
 
-// Admin: Update chatbot configuration
+// Admin: Update chatbot configuration.
 export const updateChatbotConfigController = async (req, res, next) => {
   try {
     const config = await updateChatbotConfig(req.body);
