@@ -17,6 +17,13 @@ const CASE_STUDY_STATUSES = ["draft", "published"];
 const isPlainObject = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
+const isValidSlug = (value) =>
+  typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+
+const validateStringArray = (value) =>
+  Array.isArray(value) &&
+  value.every((item) => typeof item === "string" && item.trim().length > 0);
+
 const validateCaseStudyBody = (req, res, next) => {
   const errors = validationResult(req);
 
@@ -49,11 +56,13 @@ const validateSections = (sections) => {
       throw new Error(`${field}.id is required`);
     }
 
-    if (sectionIds.has(section.id)) {
-      throw new Error(`Duplicate section id: ${section.id}`);
+    const sectionId = section.id.trim();
+
+    if (sectionIds.has(sectionId)) {
+      throw new Error(`Duplicate section id: ${sectionId}`);
     }
 
-    sectionIds.add(section.id);
+    sectionIds.add(sectionId);
 
     if (!SECTION_TYPES.includes(section.type)) {
       throw new Error(
@@ -61,19 +70,22 @@ const validateSections = (sections) => {
       );
     }
 
-    if (typeof section.enabled !== "boolean") {
+    if (section.enabled !== undefined && typeof section.enabled !== "boolean") {
       throw new Error(`${field}.enabled must be a boolean`);
     }
 
-    if (typeof section.title !== "string") {
+    if (section.title !== undefined && typeof section.title !== "string") {
       throw new Error(`${field}.title must be a string`);
     }
 
-    if (typeof section.description !== "string") {
+    if (
+      section.description !== undefined &&
+      typeof section.description !== "string"
+    ) {
       throw new Error(`${field}.description must be a string`);
     }
 
-    if (!Array.isArray(section.blocks)) {
+    if (section.blocks !== undefined && !Array.isArray(section.blocks)) {
       throw new Error(`${field}.blocks must be an array`);
     }
   });
@@ -81,9 +93,88 @@ const validateSections = (sections) => {
   return true;
 };
 
+const validateMetadata = (value) => {
+  if (!isPlainObject(value)) {
+    throw new Error("Metadata must be an object");
+  }
+
+  if (value.category !== undefined && !validateStringArray(value.category)) {
+    throw new Error("Metadata category must be an array of non-empty strings");
+  }
+
+  if (
+    value.technologies !== undefined &&
+    !validateStringArray(value.technologies)
+  ) {
+    throw new Error(
+      "Metadata technologies must be an array of non-empty strings",
+    );
+  }
+
+  for (const field of ["client", "role", "timeline"]) {
+    if (
+      value[field] !== undefined &&
+      value[field] !== null &&
+      typeof value[field] !== "string"
+    ) {
+      throw new Error(`Metadata ${field} must be a string or null`);
+    }
+  }
+
+  for (const field of ["liveUrl", "githubUrl"]) {
+    if (
+      value[field] !== undefined &&
+      value[field] !== null &&
+      typeof value[field] !== "string"
+    ) {
+      throw new Error(`Metadata ${field} must be a string or null`);
+    }
+  }
+
+  return true;
+};
+
+const validateHero = (value) => {
+  if (!isPlainObject(value)) {
+    throw new Error("Hero must be an object");
+  }
+
+  for (const field of ["eyebrow", "title", "description"]) {
+    if (value[field] !== undefined && typeof value[field] !== "string") {
+      throw new Error(`Hero ${field} must be a string`);
+    }
+  }
+
+  return true;
+};
+
+const validateOptionalObject = (fieldName) => (value) => {
+  if (!isPlainObject(value)) {
+    throw new Error(`${fieldName} must be an object`);
+  }
+
+  return true;
+};
+
+const validateSlugField = (fieldName, required = false) => {
+  const validator = body(fieldName);
+
+  if (!required) {
+    validator.optional();
+  }
+
+  return validator
+    .isString()
+    .withMessage("Slug must be a string")
+    .bail()
+    .custom(isValidSlug)
+    .withMessage(
+      "Slug must contain lowercase letters, numbers and single hyphens",
+    );
+};
+
 export const validateCaseStudyId = [
   param("id").isMongoId().withMessage("Invalid case study ID"),
-
   validateCaseStudyBody,
 ];
 
@@ -96,16 +187,15 @@ export const validateCreateCaseStudy = [
     return true;
   }),
 
-  body("slug")
-    .trim()
-    .notEmpty()
-    .withMessage("Slug is required")
-    .isSlug()
-    .withMessage(
-      "Slug must contain only lowercase letters, numbers and hyphens",
-    ),
+  validateSlugField("slug", true),
 
   body("title")
+    .exists()
+    .withMessage("Title is required")
+    .bail()
+    .isString()
+    .withMessage("Title must be a string")
+    .bail()
     .trim()
     .notEmpty()
     .withMessage("Title is required")
@@ -117,63 +207,37 @@ export const validateCreateCaseStudy = [
     .isIn(CASE_STUDY_STATUSES)
     .withMessage("Invalid case study status"),
 
-  body("metadata").custom((value) => {
-    if (!isPlainObject(value)) {
-      throw new Error("Metadata must be an object");
-    }
+  body("metadata").custom(validateMetadata),
 
-    return true;
-  }),
+  body("hero").custom(validateHero),
 
-  body("metadata.category")
-    .isArray()
-    .withMessage("Metadata category must be an array"),
-
-  body("metadata.technologies")
-    .isArray()
-    .withMessage("Metadata technologies must be an array"),
-
-  body("hero").custom((value) => {
-    if (!isPlainObject(value)) {
-      throw new Error("Hero must be an object");
-    }
-
-    return true;
-  }),
-
-  body("hero.eyebrow")
-    .optional()
+  body("hero.title")
+    .exists()
+    .withMessage("Hero title is required")
+    .bail()
     .isString()
-    .withMessage("Hero eyebrow must be a string"),
-
-  body("hero.title").trim().notEmpty().withMessage("Hero title is required"),
+    .withMessage("Hero title must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Hero title is required"),
 
   body("hero.description")
+    .exists()
+    .withMessage("Hero description is required")
+    .bail()
+    .isString()
+    .withMessage("Hero description must be a string")
+    .bail()
     .trim()
     .notEmpty()
     .withMessage("Hero description is required"),
 
   body("sections").custom(validateSections),
 
-  body("navigation")
-    .optional()
-    .custom((value) => {
-      if (!isPlainObject(value)) {
-        throw new Error("Navigation must be an object");
-      }
+  body("navigation").optional().custom(validateOptionalObject("Navigation")),
 
-      return true;
-    }),
-
-  body("seo")
-    .optional()
-    .custom((value) => {
-      if (!isPlainObject(value)) {
-        throw new Error("SEO must be an object");
-      }
-
-      return true;
-    }),
+  body("seo").optional().custom(validateOptionalObject("SEO")),
 
   validateCaseStudyBody,
 ];
@@ -189,16 +253,13 @@ export const validateUpdateCaseStudy = [
     return true;
   }),
 
-  body("slug")
-    .optional()
-    .trim()
-    .notEmpty()
-    .withMessage("Slug cannot be empty")
-    .isSlug()
-    .withMessage("Invalid slug format"),
+  validateSlugField("slug"),
 
   body("title")
     .optional()
+    .isString()
+    .withMessage("Title must be a string")
+    .bail()
     .trim()
     .notEmpty()
     .withMessage("Title cannot be empty")
@@ -210,53 +271,20 @@ export const validateUpdateCaseStudy = [
     .isIn(CASE_STUDY_STATUSES)
     .withMessage("Invalid case study status"),
 
-  body("metadata")
-    .optional()
-    .custom((value) => {
-      if (!isPlainObject(value)) {
-        throw new Error("Metadata must be an object");
-      }
+  body("metadata").optional().custom(validateMetadata),
 
-      return true;
-    }),
-
-  body("hero")
-    .optional()
-    .custom((value) => {
-      if (!isPlainObject(value)) {
-        throw new Error("Hero must be an object");
-      }
-
-      return true;
-    }),
+  body("hero").optional().custom(validateHero),
 
   body("sections").optional().custom(validateSections),
 
-  body("navigation")
-    .optional()
-    .custom((value) => {
-      if (!isPlainObject(value)) {
-        throw new Error("Navigation must be an object");
-      }
+  body("navigation").optional().custom(validateOptionalObject("Navigation")),
 
-      return true;
-    }),
-
-  body("seo")
-    .optional()
-    .custom((value) => {
-      if (!isPlainObject(value)) {
-        throw new Error("SEO must be an object");
-      }
-
-      return true;
-    }),
+  body("seo").optional().custom(validateOptionalObject("SEO")),
 
   validateCaseStudyBody,
 ];
 
 export const validatePublishCaseStudy = [
   param("id").isMongoId().withMessage("Invalid case study ID"),
-
   validateCaseStudyBody,
 ];

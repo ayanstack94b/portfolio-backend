@@ -8,7 +8,9 @@ const createError = (message, status) => {
 
 // PUBLIC: Get all published case studies
 export const getPublishedCaseStudies = async () => {
-  return CaseStudy.find({ status: "published" }).sort({ createdAt: -1 }).lean();
+  return CaseStudy.find({ status: "published" })
+    .sort({ publishedAt: -1 })
+    .lean();
 };
 
 // PUBLIC: Get one published case study by slug
@@ -44,15 +46,16 @@ export const getCaseStudyById = async (id) => {
 // ADMIN: Create a case study
 export const createCaseStudy = async (payload) => {
   try {
-    const caseStudy = await CaseStudy.create(payload);
+    const data = { ...payload };
 
-    return caseStudy;
+    if (data.status === "published") {
+      data.publishedAt = new Date();
+    }
+
+    return await CaseStudy.create(data);
   } catch (error) {
     if (error.code === 11000) {
-      throw createError(
-        "A case study with this slug or project already exists",
-        409,
-      );
+      throw createError("A case study with this slug already exists", 409);
     }
 
     throw error;
@@ -62,7 +65,15 @@ export const createCaseStudy = async (payload) => {
 // ADMIN: Update a case study
 export const updateCaseStudy = async (id, payload) => {
   try {
-    const caseStudy = await CaseStudy.findByIdAndUpdate(id, payload, {
+    const data = { ...payload };
+
+    if (data.status === "published") {
+      data.publishedAt = new Date();
+    } else if (data.status === "draft") {
+      data.publishedAt = null;
+    }
+
+    const caseStudy = await CaseStudy.findByIdAndUpdate(id, data, {
       new: true,
       runValidators: true,
     });
@@ -74,10 +85,7 @@ export const updateCaseStudy = async (id, payload) => {
     return caseStudy;
   } catch (error) {
     if (error.code === 11000) {
-      throw createError(
-        "A case study with this slug or project already exists",
-        409,
-      );
+      throw createError("A case study with this slug already exists", 409);
     }
 
     throw error;
@@ -104,6 +112,8 @@ export const publishCaseStudy = async (id) => {
   }
 
   caseStudy.status = "published";
+  caseStudy.publishedAt = new Date();
+
   await caseStudy.save();
 
   return caseStudy;
@@ -118,6 +128,8 @@ export const unpublishCaseStudy = async (id) => {
   }
 
   caseStudy.status = "draft";
+  caseStudy.publishedAt = null;
+
   await caseStudy.save();
 
   return caseStudy;

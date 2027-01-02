@@ -113,18 +113,23 @@ export const updateCaseStudyHandler = async (req, res, next) => {
 };
 
 // ADMIN: Delete a case study
+
 export const deleteCaseStudyHandler = async (req, res, next) => {
   try {
-    await deleteCaseStudy(req.params.id);
+    const caseStudy = await deleteCaseStudy(req.params.id);
 
     res.status(200).json({
       success: true,
       message: "Case study deleted successfully",
+      data: {
+        caseStudy,
+      },
     });
   } catch (error) {
     next(error);
   }
 };
+
 
 // ADMIN: Publish a case study
 export const publishCaseStudyHandler = async (req, res, next) => {

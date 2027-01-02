@@ -23,12 +23,9 @@ import {
 
 const router = express.Router();
 
-// Public routes
-router.get("/", getPublicCaseStudies);
-router.get("/:slug", getPublicCaseStudy);
-
 // Admin routes
 router.get("/admin", protect, getAdminCaseStudies);
+
 router.get("/admin/:id", protect, validateCaseStudyId, getAdminCaseStudy);
 
 router.post("/admin", protect, validateCreateCaseStudy, createCaseStudyHandler);
@@ -60,5 +57,9 @@ router.patch(
   validateCaseStudyId,
   unpublishCaseStudyHandler,
 );
+
+// Public routes
+router.get("/", getPublicCaseStudies);
+router.get("/:slug", getPublicCaseStudy);
 
 export default router;
