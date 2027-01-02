@@ -6,7 +6,7 @@ const protect = async (req, res, next) => {
   try {
     const cookieName = process.env.COOKIE_NAME || "portfolio_admin_token";
     const token = req.cookies?.[cookieName];
-
+    
     if (!token) {
       return res.status(401).json({
         success: false,
