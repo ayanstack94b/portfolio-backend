@@ -5,6 +5,7 @@ import chatbotConfigRoutes from "./chatbotConfig.routes.js";
 import authRoutes from "./auth.routes.js";
 import enquiryRoutes from "./enquiry.routes.js";
 import mediaRoutes from "./media.routes.js";
+import caseStudyRoutes from "./caseStudy.routes.js";
 
 const router = Router();
 
@@ -24,6 +25,6 @@ router.use("/chatbot", chatbotRoutes);
 router.use("/chatbot-config", chatbotConfigRoutes);
 router.use("/enquiries", enquiryRoutes);
 router.use("/media", mediaRoutes);
-
+router.use("/case-studies", caseStudyRoutes);
 
 export default router;

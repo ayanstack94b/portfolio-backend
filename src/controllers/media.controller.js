@@ -5,13 +5,25 @@ const allowedFolders = new Set([
   "portfolio/projects",
   "portfolio/profile",
   "portfolio/general",
+  "portfolio/case-studies",
   "portfolio/case-studies/dxm-india",
   "portfolio/case-studies/vengeance-house",
   "portfolio/case-studies/product-experiments",
 ]);
 
 const isValidFolder = (folder) => {
-  return typeof folder === "string" && allowedFolders.has(folder);
+  if (typeof folder !== "string") {
+    return false;
+  }
+
+  if (allowedFolders.has(folder)) {
+    return true;
+  }
+
+  const caseStudyFolderPattern =
+    /^portfolio\/case-studies\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+  return caseStudyFolderPattern.test(folder);
 };
 
 const isValidPublicId = (publicId) => {
